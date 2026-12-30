@@ -49,7 +49,7 @@ for (const file of htmlFiles) {
   if (html.includes('https://www.chivvflooring.com')) errors.push(`${relative}: found forbidden www canonical hostname`);
   if (!isUtilityPage) {
     const canonical = html.match(/<link rel="canonical" href="([^"]+)">/i)?.[1];
-    const expectedPath = relative === 'index.html' ? '/' : `/${relative}`;
+    const expectedPath = relative === 'index.html' ? '/' : `/${relative.replace(/\.html$/, '')}`;
     const expectedCanonical = `https://chivvflooring.com${expectedPath}`;
     if (!canonical) errors.push(`${relative}: missing canonical URL`);
     else if (canonical !== expectedCanonical) errors.push(`${relative}: canonical must be ${expectedCanonical}`);
