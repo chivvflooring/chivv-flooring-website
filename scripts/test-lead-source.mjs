@@ -25,7 +25,7 @@ function visit(run, storage, href, referrer, hasForm, blocked, confirmation){
     addEventListener: function(event, fn){ if(event === 'DOMContentLoaded') fn(); },
     querySelector: function(selector){ return hasForm && selector === 'form[name="estimate-request"]' ? form : null; },
     querySelectorAll: function(selector){
-      if(selector === 'a[href*="contact.html"]') return [{addEventListener:function(event, fn){ estimateHandlers[event] = fn; }}];
+      if(selector === 'a[href*="contact"]') return [{getAttribute:function(){ return '/contact'; }, addEventListener:function(event, fn){ estimateHandlers[event] = fn; }}];
       return [];
     }
   };
@@ -46,7 +46,7 @@ function suite(run){
   check(contact.window.dataLayer[0].event === 'estimate_form_attempt', 'Submission attempt must not claim delivery');
   check(contact.window.dataLayer[0].utm_campaign === 'floor_refresh', 'Attempt event must retain campaign attribution');
   const confirmation = visit(run, storage, 'https://chivvflooring.com/thank-you.html', 'https://chivvflooring.com/contact.html', false, false, true);
-  check(confirmation.window.dataLayer[0].event === 'generate_lead', 'Confirmation must report a delivered lead');
+  check(confirmation.window.dataLayer.map(function(item){ return item.event; }).join() === 'estimate_form_accepted,generate_lead', 'Confirmation must report an accepted request and one new lead');
   check(confirmation.window.dataLayer[0].page_context === '/services/refinishing.html', 'Confirmed lead must retain source context');
   check(confirmation.window.dataLayer[0].utm_source === 'instagram', 'Confirmed lead must retain campaign attribution');
   const refresh = visit(run, storage, 'https://chivvflooring.com/thank-you.html', '', false, false, true);
