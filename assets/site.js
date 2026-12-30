@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', function(){
   const sourceStorageKey = 'chivv_lead_source_v1';
   const estimateContextKey = 'chivv_estimate_context_v1';
   const pendingLeadKey = 'chivv_pending_lead_v1';
+  const countedLeadKey = 'chivv_lead_counted_v1';
   const params = new URLSearchParams(window.location.search);
   const now = Date.now();
   let source = null;
@@ -109,10 +110,23 @@ document.addEventListener('DOMContentLoaded', function(){
         return false;
       });
     }
+    // A request that Netlify accepts is not automatically a new customer. Tests, spam and sales
+    // pitches are recognised here; Netlify's own spam filter result is not visible to this page.
+    const typed = function(name){ const field = estimateForm.querySelector('[name="' + name + '"]'); return ((field && field.value) || '').trim(); };
+    const pitch = /<a\b|\bseo\b|\bback ?links?\b|\bguest post|\blink building\b|search engine optimi[sz]ation|\brank(?:ing)? (?:your|higher|on google)\b|\bdigital marketing\b|\blead generation\b|\b(?:qualified|exclusive) leads\b|\bmore (?:leads|customers|clients) (?:for|to) your\b|\bgrow your (?:business|company)\b|\bsocial media (?:marketing|management)\b|\bvirtual assistants?\b|\bbusiness (?:loans?|funding)\b|\bmerchant cash\b|\bwhite[ -]label\b|\b(?:takeoff|estimating) services?\b/i;
+    const leadStatus = function(){
+      if(/^SYSTEM TEST/i.test(typed('name'))) return 'test';
+      if(typed('bot-field')) return 'spam';
+      if(/https?:|www\.|<a\b/i.test(typed('name') + ' ' + typed('city')) || pitch.test(typed('project'))) return 'review';
+      if(typed('discovery-source') === 'I am a past customer') return 'returning';
+      try { if(now - Number(window.localStorage.getItem(countedLeadKey)) < 30 * 24 * 3600 * 1000) return 'repeat'; } catch(error) {}
+      return 'new';
+    };
     estimateForm.addEventListener('submit', function(){
       // An attempt is not a delivered lead. Confirm delivery in Netlify before reporting conversions.
       const attribution = {
         submitted_at:Date.now(),
+        lead_status:leadStatus(),
         landing_page:typeof source.landing_page === 'string' ? source.landing_page.slice(0,500) : '',
         page_context:(estimateContext || pageContext).slice(0,500),
         referrer_host:typeof source.referrer_host === 'string' ? source.referrer_host.slice(0,200) : '',
@@ -126,6 +140,8 @@ document.addEventListener('DOMContentLoaded', function(){
     });
   }
 
+  // Every accepted request is estimate_form_accepted. Only a first one that is not a test, spam,
+  // a sales pitch or a past customer is also generate_lead. The owner decides what is qualified.
   // Count a lead only after Netlify redirects a submitted form to this confirmation page.
   // The short-lived marker prevents refreshes and direct visits from creating conversions.
   if(document.body && document.body.dataset.page === 'lead-confirmation'){
@@ -137,7 +153,11 @@ document.addEventListener('DOMContentLoaded', function(){
     const submittedAt = pendingLead && Number(pendingLead.submitted_at);
     if(Number.isFinite(submittedAt) && submittedAt > 0 && now >= submittedAt && now - submittedAt < 30 * 60 * 1000){
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push(Object.assign({event:'generate_lead', form_name:'estimate-request'}, pendingLead));
+      if(pendingLead.lead_status !== 'test' && pendingLead.lead_status !== 'spam') window.dataLayer.push(Object.assign({event:'estimate_form_accepted', form_name:'estimate-request'}, pendingLead));
+      if(pendingLead.lead_status === 'new'){
+        window.dataLayer.push(Object.assign({event:'generate_lead', form_name:'estimate-request'}, pendingLead));
+        try { window.localStorage.setItem(countedLeadKey, String(now)); } catch(error) {}
+      }
     }
   }
 
