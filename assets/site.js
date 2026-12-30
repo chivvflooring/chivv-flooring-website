@@ -89,7 +89,15 @@ document.addEventListener('DOMContentLoaded', function(){
        now >= savedContext.captured_at && now - savedContext.captured_at < 30 * 60 * 1000 &&
        typeof savedContext.page_context === 'string') estimateContext = savedContext.page_context;
   } catch(error) { /* Context falls back to the current page when storage is unavailable. */ }
+  // If navigation or cached code missed the click marker, recover a same-site source path.
+  // Do not store a referrer query, another site's path, or the form itself.
   const estimateForm = document.querySelector('form[name="estimate-request"]');
+  if(estimateForm && !estimateContext){
+    try {
+      const previous = new URL(document.referrer);
+      if(previous.origin === window.location.origin && !/^\/contact(?:\.html)?\/?$/.test(previous.pathname)) estimateContext = previous.pathname;
+    } catch(error) { /* Direct and blocked referrers retain the form page. */ }
+  }
   if(estimateForm){
     sourceKeys.concat(['landing_page','referrer_host']).forEach(function(key){
       const field = estimateForm.querySelector('[name="' + key + '"]');

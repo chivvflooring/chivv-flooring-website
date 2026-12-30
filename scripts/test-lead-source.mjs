@@ -67,6 +67,10 @@ function suite(run){
   const stale = {chivv_lead_source_v1:JSON.stringify({captured_at:Date.now()-1800001,utm_source:'old'})};
   const expired = visit(run, stale, 'https://chivvflooring.com/contact.html', '', true);
   check(expired.fields.utm_source.value === '', 'Expired source must not be reused');
+  const fallback = visit(run, {}, 'https://chivvflooring.com/contact', 'https://chivvflooring.com/services/refinishing?email=private', true);
+  check(fallback.fields.page_context.value === '/services/refinishing', 'Same-site referrer path must recover a missed click');
+  const external = visit(run, {}, 'https://chivvflooring.com/contact', 'https://example.com/private', true);
+  check(external.fields.page_context.value === '/contact', 'External paths must not be copied');
   const direct = visit(run, {}, 'https://chivvflooring.com/contact.html', '', true);
   check(direct.fields.utm_source.value === '' && direct.fields.referrer_host.value === '', 'Direct traffic must not be invented');
 }
