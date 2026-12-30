@@ -4,7 +4,9 @@ Updated September 11, 2026. This is a future operating model, not a CRM implemen
 
 ## Funnel and status model
 
-Website funnel: **Landing page → Call/Text/Estimate CTA → estimate form attempt → confirmed lead → qualified business outcome**. `generate_lead` means a valid confirmation redirect was reached once; it does not mean the job is qualified or won.
+Website funnel: **Landing page → Call/Text/Estimate CTA → estimate form attempt → confirmed lead → qualified business outcome**. `estimate_form_accepted` means Netlify accepted a request, with `lead_status` new, returning, repeat or review (possible spam or sales pitch). `generate_lead` fires only for `new`; labelled tests fire neither. Neither event means the job is qualified or won: the owner confirms that.
+
+**Known limit, repeated requests:** Netlify Forms cannot reject a duplicate. If Netlify stores a request but its confirmation is lost, a retry is stored and emailed again. The retry carries the same `request-id`, a `delivery-note`, and `(possible repeat)` in the subject, so it can be recognised. Netlify's own spam decision is also not visible to the page.
 
 Use exactly one current status per inquiry: **New → Contacted → Qualified → Estimate Scheduled → Estimate Sent → Won**. Terminal alternatives: **Lost** or **Spam / Unqualified**. Keep a timestamped status history if the chosen secure system supports it.
 
