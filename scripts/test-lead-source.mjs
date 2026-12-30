@@ -25,7 +25,9 @@ function visit(run, storage, href, referrer, hasForm, blocked, confirmation){
     addEventListener: function(event, fn){ if(event === 'DOMContentLoaded') fn(); },
     querySelector: function(selector){ return hasForm && selector === 'form[name="estimate-request"]' ? form : null; },
     querySelectorAll: function(selector){
-      if(selector === 'a[href*="contact.html"]') return [{addEventListener:function(event, fn){ estimateHandlers[event] = fn; }}];
+      if(selector === 'a[href]') return ['/contact?service=Hardwood%20Refinishing', '/contact.html', 'https://chivvflooring.com/contact#estimate', '../contact', '/contact/', '/reviews?next=/contact', 'https://example.com/contact', '/contact-other'].map(function(target){
+        return {getAttribute:function(){return target;}, addEventListener:function(event, fn){estimateHandlers[target] = fn;}};
+      });
       return [];
     }
   };
@@ -35,8 +37,13 @@ function visit(run, storage, href, referrer, hasForm, blocked, confirmation){
 function suite(run){
   const storage = {};
   const service = visit(run, storage, 'https://chivvflooring.com/services/refinishing.html?utm_source=instagram&utm_medium=social&utm_campaign=floor_refresh&email=private', 'https://instagram.com/', false);
-  service.estimateHandlers.click();
-  const contact = visit(run, storage, 'https://chivvflooring.com/contact.html', 'https://chivvflooring.com/services/refinishing.html', true);
+  check(typeof service.estimateHandlers['/contact?service=Hardwood%20Refinishing'] === 'function', 'Clean CTA must be tracked');
+  check(typeof service.estimateHandlers['/contact.html'] === 'function', 'Legacy CTA must be tracked');
+  for (const target of ['https://chivvflooring.com/contact#estimate', '../contact', '/contact/']) check(typeof service.estimateHandlers[target] === 'function', `Valid CTA must be tracked: ${target}`);
+  check(!service.estimateHandlers['/reviews?next=/contact'], 'Query containing contact must not be tracked');
+  check(!service.estimateHandlers['https://example.com/contact'] && !service.estimateHandlers['/contact-other'], 'Unrelated links must not be tracked');
+  service.estimateHandlers['/contact?service=Hardwood%20Refinishing']();
+  const contact = visit(run, storage, 'https://chivvflooring.com/contact', 'https://chivvflooring.com/services/refinishing.html', true);
   check(contact.fields.utm_source.value === 'instagram', 'Source must survive internal navigation');
   check(contact.fields.landing_page.value === 'https://chivvflooring.com/services/refinishing.html', 'Landing page must remain original and exclude query');
   check(contact.fields.referrer_host.value === 'instagram.com', 'External referrer must survive');
