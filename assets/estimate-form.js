@@ -97,6 +97,14 @@
     form.noValidate = true;
     field('request-id').value = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
+    // Visitors with an older cached site script arrive without a source page. The
+    // previous page on this site is the same information.
+    if(/^\/contact(?:\.html)?$/.test(value('page_context'))){
+      try {
+        var previous = new URL(document.referrer);
+        if(previous.origin === window.location.origin) field('page_context').value = previous.pathname.slice(0, 500);
+      } catch(error) { /* No previous page on this site. */ }
+    }
     var pageKey = (value('page_context').match(/\/services\/([a-z-]+)/) || [])[1];
     if(!field('service').value && PAGE_SERVICES[pageKey]) field('service').value = PAGE_SERVICES[pageKey];
 
@@ -215,7 +223,7 @@
         try {
           var pending = JSON.parse(sessionStorage.getItem(PENDING_KEY));
           if(isTest || value('bot-field')) sessionStorage.removeItem(PENDING_KEY);
-          else if(pending) sessionStorage.setItem(PENDING_KEY, JSON.stringify(Object.assign(pending, {submitted_at:Date.now(), service_category:SERVICE_CATEGORIES[service] || 'other'})));
+          else if(pending) sessionStorage.setItem(PENDING_KEY, JSON.stringify(Object.assign(pending, {submitted_at:Date.now(), page_context:value('page_context'), service_category:SERVICE_CATEGORIES[service] || 'other'})));
         } catch(error) { /* Reporting must never block a customer. */ }
         window.dispatchEvent(new CustomEvent('chivv:accepted', {detail:{url:form.getAttribute('action')}}));
       } catch(error) {

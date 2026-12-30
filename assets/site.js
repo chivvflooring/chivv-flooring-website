@@ -153,7 +153,10 @@ document.addEventListener('DOMContentLoaded', function(){
       window.dataLayer.push({event:'text_click', phone_number:'678-571-7028', page_context:pageContext});
     });
   });
-  document.querySelectorAll('a[href*="contact.html"]').forEach(function(link){
+  // The published site rewrites contact.html links to /contact, so match both.
+  document.querySelectorAll('a[href*="contact"]').forEach(function(link){
+    const target = link.getAttribute('href').split(/[?#]/)[0];
+    if(!/(?:^|\/)contact(?:\.html)?$/.test(target)) return;
     link.addEventListener('click', function(){
       const context = {captured_at:Date.now(), page_context:pageContext};
       try { window.sessionStorage.setItem(estimateContextKey, JSON.stringify(context)); } catch(error) {}
