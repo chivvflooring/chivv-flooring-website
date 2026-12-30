@@ -29,5 +29,13 @@ for(const [preference, phone, email, expected] of [
 // Netlify only stores fields that exist in the published HTML, one file per field.
 for(const name of ['project-photos','project-photo-2','project-photo-3','project-photo-4','project-photo-5','request-id','subject','contact-preference','discovery-source'])
   assert.ok(html.includes('name="' + name + '"'), name + ' must be in the published form');
+// A mistake in the contact detail we will not use can be removed; the chosen one cannot.
+const removable = (preference, phone, email) => Array.from(window.CHIVVEstimate.contactErrors(preference, phone, email)).filter(error => error[2]).map(error => error[0]).join(',');
+assert.equal(removable('Email', '12', 'homeowner@example.com'), 'phone');
+assert.equal(removable('Text message', '6785550100', 'bad'), 'email');
+assert.equal(removable('', '6785550100', 'bad'), 'email');
+assert.equal(removable('Phone call', '12', 'homeowner@example.com'), '');
+assert.match(html, /name="delivery-note"/, 'Netlify only stores fields present in the page');
+assert.match(html, /name="photo-note"/);
 assert.doesNotMatch(html, /name="(?:phone|email)"[^>]*\srequired/, 'Phone and email must not both be forced by the browser');
 console.log('Estimate form checks passed.');
