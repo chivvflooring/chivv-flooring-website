@@ -25,7 +25,7 @@ function visit(run, storage, href, referrer, hasForm, blocked, confirmation){
     addEventListener: function(event, fn){ if(event === 'DOMContentLoaded') fn(); },
     querySelector: function(selector){ return hasForm && selector === 'form[name="estimate-request"]' ? form : null; },
     querySelectorAll: function(selector){
-      if(selector === 'a[href*="contact.html"]') return [{addEventListener:function(event, fn){ estimateHandlers[event] = fn; }}];
+      if(selector === 'a[href*="contact"]') return [{getAttribute:function(){ return '/contact'; }, addEventListener:function(event, fn){ estimateHandlers[event] = fn; }}];
       return [];
     }
   };
