@@ -1,0 +1,12 @@
+# Pages from the previous website that Google still lists. Send each one to the closest current page.
+/service-page/flooring-installation /services/hardwood-installation 301
+/service-page/stairs-installation /services/stairs-trim 301
+/service-page/bathroom-remodeling /services/bathroom-shower-remodeling 301
+/service-page/lvt-flooring-spc-premium-grade https://bentos-group.com/kitchen-remodeling-alpharetta-ga 301
+/service-page/* /#services 301
+/product-page/luxury-vinyl-floors-spc-core-wsp /services/lvp-laminate 301
+/product-page/* /services/hardwood-installation 301
+/about-us /about 301
+/contact-us /contact 301
+/book-online /contact 301
+/shop /services/hardwood-installation 301
